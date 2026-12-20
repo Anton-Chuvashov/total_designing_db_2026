@@ -442,7 +442,7 @@ create or replace procedure add_product(
     p_restaurant_id uuid,
     p_rating numeric default null,
     p_status product_status default 'доступно',
-    p_description text default null,
+    p_description text default 'Описание не указано',
     p_photo_url text default null
 )
 language plpgsql as $$
@@ -458,14 +458,19 @@ begin
         p_restaurant_id,
         p_rating,
         p_status,
-        coalesce(p_description, 'Описание не указано'),
+        p_description,
         p_photo_url
     );
 exception
     when foreign_key_violation then
-        raise exception 'add_product: ресторан или категория не существуют (%)', sqlerrm;
+        raise exception 'add_product: ресторан или категория не существуют (%)', sqlerrm
+            using errcode = sqlstate;
     when check_violation then
-        raise exception 'add_product: нарушено ограничение (%)', sqlerrm;
+        raise exception 'add_product: нарушено ограничение (%)', sqlerrm
+            using errcode = sqlstate;
+    when not_null_violation then
+        raise exception 'add_product: обязательное поле не заполнено (%)', sqlerrm
+            using errcode = sqlstate;
 end;
 $$;
 
